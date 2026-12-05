@@ -1,7 +1,7 @@
 // Service worker do sistema de escalas.
 // Troque o número da versão abaixo se mudar os arquivos do "shell" e quiser forçar limpeza do cache.
-const VERSAO = 'escala-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSAO = 'escala-v2';
+const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 // Bibliotecas externas que o sistema usa: guardadas após o 1º acesso para abrir sem internet.
 const HOSTS_CDN = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -31,7 +31,7 @@ async function paginaRedePrimeiro(req) {
     const cache = await caches.open(VERSAO);
     try {
         const r = await redeComTimeout(req, 3000);
-        if (r && r.ok) cache.put('./index.html', r.clone());
+        if (r && r.ok) cache.put('./index.html', './app.js', r.clone());
         return r;
     } catch (err) {
         return (await cache.match('./index.html')) || (await caches.match(req, { ignoreSearch: true })) || Response.error();
