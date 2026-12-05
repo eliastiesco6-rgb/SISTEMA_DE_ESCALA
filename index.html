@@ -394,7 +394,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-bold text-muted-custom mb-1.5">BPM</label>
-                            <input type="number" id="repBpm" placeholder="Ex: 140" class="w-full input-custom rounded-xl px-4 py-3 text-sm text-center font-mono">
+                            <input type="number" id="repBpm" placeholder="Ex: 140" min="40" max="240" class="w-full input-custom rounded-xl px-4 py-3 text-sm text-center font-mono">
                         </div>
                     </div>
 
@@ -672,7 +672,7 @@
                     </div>
                     <div>
                         <label class="block text-sm font-bold text-muted-custom mb-1.5">BPM</label>
-                        <input type="number" id="editBpm" class="w-full input-custom rounded-xl px-4 py-3 text-sm text-center font-mono">
+                        <input type="number" id="editBpm" min="40" max="240" class="w-full input-custom rounded-xl px-4 py-3 text-sm text-center font-mono">
                     </div>
                 </div>
 
@@ -1348,6 +1348,16 @@
             atualizarAvisoBackup();
             aviso('Backup exportado.');
         }
+        function nomeExiste(lista, nome) {
+            const n = (nome || '').trim().toLowerCase();
+            return lista.some(x => (x.nome || '').trim().toLowerCase() === n);
+        }
+        function bpmValido(v) {
+            if (!v || !String(v).trim()) return true; // BPM é opcional
+            const n = Number(v);
+            return Number.isFinite(n) && n >= 40 && n <= 240;
+        }
+        function dataPassada(iso) { return !!iso && iso < hojeISO(); }
         function validarBackup(d) {
             if (!d || typeof d !== 'object' || Array.isArray(d)) return 'o arquivo não é um backup válido (esperava um objeto JSON).';
             const campos = ['bandaFixa', 'cantores', 'convidados', 'repertorio', 'cultos', 'historicoEscalas'];
@@ -1436,6 +1446,7 @@
             const data = document.getElementById('dataCultoInput').value;
             const tipo = document.getElementById('tipoCultoInput').value.trim() || 'Culto de Domingo';
             if (!data) { aviso('Selecione a data do culto.'); return; }
+            if (dataPassada(data)) { aviso('A data do culto já passou. Escolha hoje ou uma data futura.'); return; }
             if (!cantores.length) { aviso('Cadastre cantores oficiais primeiro (aba Banda e Cantores).'); return; }
             if (cultos.length && !confirm('Já existe uma escala no painel. Substituir pela nova?')) return;
 
@@ -1467,6 +1478,7 @@
             const data = document.getElementById('dataCultoInput').value;
             const tipo = document.getElementById('tipoCultoInput').value.trim() || 'Culto de Domingo';
             if (!data) { aviso('Selecione a data do culto.'); return; }
+            if (dataPassada(data)) { aviso('A data do culto já passou. Escolha hoje ou uma data futura.'); return; }
             cultos.push({
                 id: Date.now().toString(), data, tipo,
                 momentos: [novoMomento('LOUVOR DA HARPA', ''), novoMomento('LOUVOR DA OFERTA', '')]
@@ -1901,6 +1913,8 @@
             const artista = document.getElementById('repArtista').value.trim();
             const tom = document.getElementById('repTom').value.trim();
             if (!nome || !artista || !tom) return;
+            if (nomeExiste(repertorio, nome)) { aviso('Já existe uma música com esse nome no repertório.'); return; }
+            if (!bpmValido(document.getElementById('repBpm').value)) { aviso('BPM inválido. Use um valor entre 40 e 240 (ou deixe em branco).'); return; }
             repertorio.push({
                 id: 'rep_' + Date.now(), nome, artista, tom,
                 capotraste: parseInt(document.getElementById('repCapotraste').value) || 0,
@@ -1946,6 +1960,8 @@
             m.bpm = document.getElementById('editBpm').value.trim();
             m.youtube = urlSegura(document.getElementById('editYoutube').value);
             m.cifra = document.getElementById('editCifra').value.trim();
+            if (repertorio.some(r => r.id !== m.id && (r.nome || '').trim().toLowerCase() === m.nome.toLowerCase())) { aviso('Já existe outra música com esse nome no repertório.'); return; }
+            if (!bpmValido(document.getElementById('editBpm').value)) { aviso('BPM inválido. Use um valor entre 40 e 240 (ou deixe em branco).'); return; }
             salvarTudo();
             renderizarListaCifras();
             atualizarDatalistRep();
@@ -2220,6 +2236,7 @@
             const instrumento = document.getElementById('instrumentoNome').value.trim();
             const musico = document.getElementById('musicoNome').value.trim();
             if (!instrumento || !musico) return;
+            if (bandaFixa.some(b => (b.instrumento || '').trim().toLowerCase() === instrumento.toLowerCase() && (b.musico || '').trim().toLowerCase() === musico.toLowerCase())) { aviso('Esse músico já está na banda fixa com esse instrumento.'); return; }
             bandaFixa.push({ id: Date.now().toString(), instrumento, musico });
             document.getElementById('instrumentoNome').value = '';
             document.getElementById('musicoNome').value = '';
@@ -2237,6 +2254,8 @@
             if (!isEditor()) return;
             const nome = document.getElementById('novoCantorNome').value.trim();
             if (!nome) return;
+            if (nomeExiste(cantores, nome)) { aviso('Esse cantor já está cadastrado.'); return; }
+            if (nomeExiste(convidados, nome)) { aviso('Esse nome já está cadastrado como convidado.'); return; }
             cantores.push({ id: Date.now().toString(), nome });
             document.getElementById('novoCantorNome').value = '';
             salvarTudo();
@@ -2253,6 +2272,8 @@
             if (!isEditor()) return;
             const nome = document.getElementById('novoConvidadoNome').value.trim();
             if (!nome) return;
+            if (nomeExiste(convidados, nome)) { aviso('Esse convidado já está cadastrado.'); return; }
+            if (nomeExiste(cantores, nome)) { aviso('Esse nome já está cadastrado como cantor oficial.'); return; }
             convidados.push({ id: Date.now().toString(), nome });
             document.getElementById('novoConvidadoNome').value = '';
             salvarTudo();
