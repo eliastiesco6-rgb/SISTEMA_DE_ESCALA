@@ -1331,19 +1331,46 @@
             el.className = 'text-xs ' + (dias > 7 ? 'text-amber-400' : 'text-muted-custom');
         }
 
-        function exportarBackup() {
-            const dados = Object.assign({ versao: 29, exportadoEm: new Date().toISOString() }, dadosAtuais());
+        function baixarArquivoJSON(nome, dados) {
             const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = 'backup_escala_igreja_' + hojeISO() + '.json';
+            a.download = nome;
             document.body.appendChild(a);
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        }
+        function exportarBackup() {
+            const dados = Object.assign({ versao: 29, exportadoEm: new Date().toISOString() }, dadosAtuais());
+            baixarArquivoJSON('backup_escala_igreja_' + hojeISO() + '.json', dados);
             localStorage.setItem('igreja_ultimo_backup_v29', new Date().toISOString());
             atualizarAvisoBackup();
             aviso('Backup exportado.');
+        }
+        function validarBackup(d) {
+            if (!d || typeof d !== 'object' || Array.isArray(d)) return 'o arquivo não é um backup válido (esperava um objeto JSON).';
+            const campos = ['bandaFixa', 'cantores', 'convidados', 'repertorio', 'cultos', 'historicoEscalas'];
+            if (!campos.some(c => c in d)) return 'o arquivo não tem nenhum dado do sistema (banda, cantores, repertório, cultos ou histórico).';
+            for (const c of campos) {
+                if (c in d && !Array.isArray(d[c])) return 'o campo "' + c + '" não é uma lista.';
+            }
+            const temNome = (item, campo) => item && typeof item === 'object' && typeof item[campo] === 'string' && item[campo].trim() !== '';
+            for (const m of (d.repertorio || [])) {
+                if (!temNome(m, 'nome') || typeof m.tom !== 'string') return 'há uma música no repertório sem nome ou sem tom.';
+            }
+            for (const c of (d.cantores || []).concat(d.convidados || [])) {
+                if (!temNome(c, 'nome')) return 'há um cantor ou convidado sem nome.';
+            }
+            for (const b of (d.bandaFixa || [])) {
+                if (!temNome(b, 'instrumento') || !temNome(b, 'musico')) return 'há um item da banda fixa sem instrumento ou sem músico.';
+            }
+            for (const c of (d.cultos || []).concat(d.historicoEscalas || [])) {
+                if (!c || typeof c !== 'object') return 'há um culto ou escala salva inválido no arquivo.';
+                if ('momentos' in c && !Array.isArray(c.momentos)) return 'há um culto com momentos inválidos no arquivo.';
+            }
+            if ('escalaAtivaTitulo' in d && d.escalaAtivaTitulo !== null && typeof d.escalaAtivaTitulo !== 'string') return 'o título da escala ativa é inválido.';
+            return '';
         }
 
         function importarBackup(event) {
@@ -1354,8 +1381,14 @@
             reader.onload = function (e) {
                 try {
                     const d = JSON.parse(e.target.result);
+                    const erro = validarBackup(d);
+                    if (erro) { aviso('Arquivo inválido: ' + erro); return; }
                     if (!modoLocal && !nuvemPronta()) { aviso('Aguarde a nuvem carregar antes de importar.'); return; }
-                    if (!confirm('Importar este backup vai SUBSTITUIR os dados atuais' + (modoLocal ? '.' : ' (inclusive os da nuvem).') + ' Continuar?')) return;
+                    const resumo = 'O arquivo tem ' + (d.repertorio || []).length + ' música(s), ' + (d.cantores || []).length + ' cantor(es), ' + (d.convidados || []).length + ' convidado(s) e ' + (d.historicoEscalas || []).length + ' escala(s) salva(s).';
+                    if (!confirm(resumo + ' Importar vai SUBSTITUIR os dados atuais' + (modoLocal ? '.' : ' (inclusive os da nuvem).') + ' Antes de substituir, um backup dos dados atuais será baixado. Continuar?')) return;
+                    const agora = new Date();
+                    const carimbo = hojeISO() + '-' + String(agora.getHours()).padStart(2, '0') + String(agora.getMinutes()).padStart(2, '0');
+                    baixarArquivoJSON('backup-antes-importar-' + carimbo + '.json', Object.assign({ versao: 29, exportadoEm: agora.toISOString() }, dadosAtuais()));
                     const arr = v => Array.isArray(v) ? v : [];
                     bandaFixa = arr(d.bandaFixa);
                     cantores = arr(d.cantores);
@@ -1366,7 +1399,7 @@
                     escalaAtivaTitulo = d.escalaAtivaTitulo || null;
                     salvarTudo();
                     renderTudo();
-                    aviso('Dados importados com sucesso!');
+                    aviso('Dados importados com sucesso! O backup anterior foi baixado antes da troca.');
                 } catch (err) { aviso('Erro ao ler o arquivo de backup.'); }
             };
             reader.readAsText(file);
