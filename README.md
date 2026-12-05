@@ -48,9 +48,13 @@ Abra o link público do app. Dá pra ver a escala e o repertório, sem editar na
 - **05/12/2026 — Passo 2:** regras do Firestore passaram a conferir o UID do dono (antes era o e-mail).
 - **05/12/2026 — Passo 3:** importação segura — validação do arquivo, resumo antes de confirmar e backup automático dos dados atuais antes de substituir.
 - **05/12/2026 — Passo 4:** este README.
+- **05/12/2026 — Passo 5:** validações de cadastro — sem nome duplicado, sem BPM fora de 40 a 240 e sem data de culto no passado.
+- **05/12/2026 — Passo 6:** Firebase atualizado de 10.8.0 para 10.14.1 e JavaScript dividido em `app.js` (o `index.html` caiu de 2.528 para 828 linhas); `sw.js` v2 com `app.js` no cache offline.
+- **05/12/2026 — Passo 7:** revisão final — nota 8,0/10 (era 7,0/10).
 
 ## O que falta
 
-- Validações no cadastro (nome duplicado, BPM absurdo, data no passado)
-- Firebase atualizado e código dividido em arquivos
-- Revisão final
+- Popular o banco com dados reais (cantores, repertório e escalas) — o sistema está sem uso desde 13/11/2026.
+- O modelo de dados ainda é um documento único com listas: há limite de 1 MB por documento e edições simultâneas podem se sobrescrever.
+- O cadastro por e-mail continua aberto no console (não há como desligar só o cadastro sem desligar o login).
+- Backup automático na nuvem só existe no plano pago do Firebase; o backup atual é manual.
