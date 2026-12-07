@@ -191,6 +191,7 @@
             window.fb = {
                 db, auth: au.getAuth(app),
                 doc: fs.doc, setDoc: fs.setDoc, onSnapshot: fs.onSnapshot,
+                collection: fs.collection, writeBatch: fs.writeBatch,
                 onAuthStateChanged: au.onAuthStateChanged,
                 signIn: au.signInWithEmailAndPassword,
                 signOut: au.signOut
