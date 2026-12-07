@@ -1,7 +1,7 @@
 // Service worker do sistema de escalas.
 // Troque o número da versão abaixo se mudar os arquivos do "shell" e quiser forçar limpeza do cache.
-const VERSAO = 'escala-v3';
-const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSAO = 'escala-v4';
+const SHELL = ['./', './index.html', './dados.js?v=10', './interface.js?v=10', './escala.js?v=10', './repertorio.js?v=10', './pessoas.js?v=10', './app.js?v=10', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 // Bibliotecas externas que o sistema usa: guardadas após o 1º acesso para abrir sem internet.
 const HOSTS_CDN = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
